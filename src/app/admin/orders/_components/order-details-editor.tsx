@@ -66,7 +66,7 @@ export function OrderDetailsEditor({ order, onUpdated }: { order: ApiOrder; onUp
         <input value={phone} onChange={(event) => setPhone(event.target.value)} aria-label="Số điện thoại" placeholder="Số điện thoại" className="rounded-lg bg-surface-container-low px-3 py-2 text-sm" />
         <input value={addressDetail} onChange={(event) => setAddressDetail(event.target.value)} aria-label="Địa chỉ" placeholder="Địa chỉ" className="rounded-lg bg-surface-container-low px-3 py-2 text-sm" />
         <input type="number" min={0} value={total} onChange={(event) => setTotal(event.target.value)} aria-label="Tổng tiền" placeholder="Tổng tiền" className="rounded-lg bg-surface-container-low px-3 py-2 text-sm" />
-        <input type="number" min={0} max={totalNumber} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} aria-label="Tiền đặt cọc" placeholder="Tiền đặt cọc" className="rounded-lg bg-surface-container-low px-3 py-2 text-sm" />
+        <input type="number" min={0} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} aria-label="Tiền đặt cọc" placeholder="Tiền đặt cọc" className="rounded-lg bg-surface-container-low px-3 py-2 text-sm" />
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-sm text-on-surface-variant">Còn lại: <strong className="text-primary">{formatVnd(Math.max(0, totalNumber - depositNumber))}</strong></p>

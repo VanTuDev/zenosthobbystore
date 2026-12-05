@@ -13,9 +13,6 @@ type QuoteLine = {
   name: string;
   image: string;
   price: number;
-  stockCount: number;
-  deposit: number;
-  sortOrder: number;
 };
 
 function initialLines(product: ApiProduct): QuoteLine[] {
@@ -25,9 +22,6 @@ function initialLines(product: ApiProduct): QuoteLine[] {
     name: variant.name,
     image: variant.image || product.heroImage,
     price: variant.price,
-    stockCount: variant.stockCount,
-    deposit: 0,
-    sortOrder: variantIndex + 1,
   }));
 }
 
@@ -42,20 +36,14 @@ export function QuoteBuilder({ product }: { product: ApiProduct }) {
     .map((variant, index) => ({ variant, index }))
     .filter(({ index }) => !selectedIndexes.has(index));
   const totalPrice = lines.reduce((sum, line) => sum + line.price, 0);
-  const totalDeposit = lines.reduce((sum, line) => sum + line.deposit, 0);
-  const pageSize = 20;
+  const pageSize = 30;
   const totalPages = Math.max(1, Math.ceil(lines.length / pageSize));
   const safePage = Math.min(page, totalPages - 1);
   const visibleLines = lines.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
-  function applySortOrder() {
-    setLines((current) => [...current].sort((a, b) => a.sortOrder - b.sortOrder || a.variantIndex - b.variantIndex));
-    setPage(0);
-  }
-
-  function updateLine(key: string, field: "price" | "deposit", value: number) {
+  function updateLine(key: string, value: number) {
     setLines((current) => current.map((line) => (
-      line.key === key ? { ...line, [field]: Math.max(0, Math.round(value || 0)) } : line
+      line.key === key ? { ...line, price: Math.max(0, Math.round(value || 0)) } : line
     )));
   }
 
@@ -69,16 +57,13 @@ export function QuoteBuilder({ product }: { product: ApiProduct }) {
       name: variant.name,
       image: variant.image || product.heroImage,
       price: variant.price,
-      stockCount: variant.stockCount,
-      deposit: 0,
-      sortOrder: Math.max(0, ...current.map((line) => line.sortOrder)) + 1,
     }]);
     setVariantToAdd("");
   }
 
   async function copyQuote() {
     const detail = lines.map((line, index) => (
-      `${index + 1}. ${line.name}: ${formatVnd(line.price)} - Cọc ${formatVnd(line.deposit)}`
+      `${index + 1}. ${line.name}: ${formatVnd(line.price)}`
     ));
     const content = [
       `BÁO GIÁ - ${product.name}`,
@@ -86,8 +71,6 @@ export function QuoteBuilder({ product }: { product: ApiProduct }) {
       ...detail,
       "",
       `Tổng tiền: ${formatVnd(totalPrice)}`,
-      `Tổng tiền cọc: ${formatVnd(totalDeposit)}`,
-      `Còn lại: ${formatVnd(Math.max(0, totalPrice - totalDeposit))}`,
     ].join("\n");
     await navigator.clipboard.writeText(content);
     setCopied(true);
@@ -122,64 +105,29 @@ export function QuoteBuilder({ product }: { product: ApiProduct }) {
             <p>Hãy thêm ít nhất một biến thể để tạo báo giá.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-flow-col xl:grid-cols-5 xl:grid-rows-4">
+          <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-flow-col xl:grid-cols-6 xl:grid-rows-5">
             {visibleLines.map((line) => (
               <article
                 key={line.key}
-                className="min-w-0 rounded-xl border border-outline-variant/30 bg-white p-3"
+                className="min-w-0 rounded-xl border border-outline-variant/30 bg-white p-2.5"
               >
-                <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <h2 className="truncate text-sm font-bold" title={line.name}>{line.name}</h2>
-                    <span
-                      className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold ${
-                        line.stockCount > 0
-                          ? "border-emerald-200 bg-emerald-100 text-emerald-700"
-                          : "border-amber-200 bg-amber-100 text-amber-700"
-                      }`}
-                    >
-                      {line.stockCount > 0 ? "(Sẵn)" : "(Order)"}
-                    </span>
-                  </div>
+                <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+                  <h2 className="truncate text-sm font-bold" title={line.name}>{line.name}</h2>
                   <button type="button" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))} aria-label={`Xóa ${line.name}`} className="shrink-0 rounded-lg p-1.5 text-error hover:bg-error/10">
                     <Icon name="delete" className="!text-[17px]" />
                   </button>
                 </div>
-                <div className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.5">
-                  <div className="relative h-[72px] w-[72px] overflow-hidden rounded-lg border border-outline-variant/25 bg-white">
-                    <Image src={line.image || "/placeholder-product.svg"} alt={line.name} fill sizes="72px" className="object-contain" />
+                <div className="grid grid-cols-[60px_minmax(0,1fr)] items-center gap-2">
+                  <div className="relative h-[60px] w-[60px] overflow-hidden rounded-lg border border-outline-variant/25 bg-white">
+                    <Image src={line.image || "/placeholder-product.svg"} alt={line.name} fill sizes="60px" className="object-contain" />
                   </div>
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="min-w-0">
                     <label className="block text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
                       <span>Giá</span>
                       <span className="relative mt-0.5 block">
-                        <input type="number" min={0} value={line.price} onChange={(event) => updateLine(line.key, "price", Number(event.target.value))} aria-label={`Giá ${line.name}`} className="w-full rounded-lg bg-surface-container-low py-1.5 pl-2 pr-6 text-right text-sm font-bold normal-case tracking-normal text-on-surface outline-none ring-1 ring-transparent focus:ring-primary" />
+                        <input type="number" min={0} value={line.price} onChange={(event) => updateLine(line.key, Number(event.target.value))} aria-label={`Giá ${line.name}`} className="w-full rounded-lg bg-surface-container-low py-1.5 pl-2 pr-6 text-right text-sm font-bold normal-case tracking-normal text-on-surface outline-none ring-1 ring-transparent focus:ring-primary" />
                         <span className="pointer-events-none absolute right-2 top-1.5 text-sm font-medium normal-case text-on-surface-variant">đ</span>
                       </span>
-                    </label>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wide text-primary">
-                      <span>Cọc</span>
-                      <span className="relative mt-0.5 block">
-                        <input type="number" min={0} max={line.price} value={line.deposit} onChange={(event) => updateLine(line.key, "deposit", Math.min(line.price, Number(event.target.value)))} aria-label={`Tiền cọc ${line.name}`} className="w-full rounded-lg bg-primary/5 py-1.5 pl-2 pr-6 text-right text-sm font-bold normal-case tracking-normal text-primary outline-none ring-1 ring-transparent focus:ring-primary" />
-                        <span className="pointer-events-none absolute right-2 top-1.5 text-sm font-medium normal-case text-primary">đ</span>
-                      </span>
-                    </label>
-                    <label className="flex items-center justify-end gap-2 text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-                      <span>Thứ tự</span>
-                      <input
-                        type="number"
-                        min={1}
-                        value={line.sortOrder}
-                        onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, sortOrder: Math.max(1, Number(event.target.value) || 1) } : item))}
-                        onBlur={applySortOrder}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            event.currentTarget.blur();
-                          }
-                        }}
-                        aria-label={`Thứ tự ${line.name}`}
-                        className="w-14 rounded-md bg-surface-container-low px-2 py-1 text-center text-xs font-bold normal-case tracking-normal text-on-surface outline-none ring-1 ring-transparent focus:ring-primary"
-                      />
                     </label>
                   </div>
                 </div>
@@ -193,17 +141,15 @@ export function QuoteBuilder({ product }: { product: ApiProduct }) {
             <button type="button" onClick={() => setPage(Math.max(0, safePage - 1))} disabled={safePage === 0} aria-label="Trang báo giá trước" className="rounded-lg border border-outline-variant/40 bg-white p-1.5 text-primary disabled:opacity-35">
               <Icon name="chevron_left" className="!text-[20px]" />
             </button>
-            <span className="text-xs font-semibold text-on-surface-variant">Trang {safePage + 1}/{totalPages} · tối đa 20 biến thể</span>
+            <span className="text-xs font-semibold text-on-surface-variant">Trang {safePage + 1}/{totalPages} · tối đa 30 biến thể</span>
             <button type="button" onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))} disabled={safePage >= totalPages - 1} aria-label="Trang báo giá tiếp theo" className="rounded-lg border border-outline-variant/40 bg-white p-1.5 text-primary disabled:opacity-35">
               <Icon name="chevron_right" className="!text-[20px]" />
             </button>
           </div>
         )}
 
-        <footer className="grid gap-2 border-t border-outline-variant/30 bg-on-surface px-4 py-3 text-white sm:grid-cols-3">
-          <p className="flex justify-between gap-3 sm:block"><span className="text-sm text-white/65">Tổng tiền</span><strong className="sm:block sm:text-lg">{formatVnd(totalPrice)}</strong></p>
-          <p className="flex justify-between gap-3 sm:block"><span className="text-sm text-white/65">Tổng tiền cọc</span><strong className="text-primary-fixed sm:block sm:text-lg">{formatVnd(totalDeposit)}</strong></p>
-          <p className="flex justify-between gap-3 sm:block"><span className="text-sm text-white/65">Còn lại</span><strong className="sm:block sm:text-lg">{formatVnd(Math.max(0, totalPrice - totalDeposit))}</strong></p>
+        <footer className="border-t border-outline-variant/30 bg-on-surface px-4 py-3 text-white">
+          <p className="flex items-center justify-between gap-3"><span className="text-sm text-white/65">Tổng tiền</span><strong className="text-lg">{formatVnd(totalPrice)}</strong></p>
         </footer>
       </section>
       <p className="mt-3 text-xs text-on-surface-variant">Bản báo giá chỉ dùng để tham khảo và không làm thay đổi giá sản phẩm trong hệ thống.</p>

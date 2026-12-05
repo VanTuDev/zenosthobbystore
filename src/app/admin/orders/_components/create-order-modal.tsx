@@ -91,7 +91,6 @@ export function CreateOrderModal({ onClose, onCreated }: { onClose: () => void; 
     if (!facebookUrl.trim()) return setError("Vui lòng nhập link Facebook khách trước khi tạo QR cọc.");
     if (items.length === 0) return setError("Vui lòng chọn ít nhất một sản phẩm trước khi tạo QR cọc.");
     if (deposit <= 0) return setError("Số tiền đặt cọc phải lớn hơn 0.");
-    if (deposit > total) return setError("Số tiền đặt cọc không được lớn hơn tổng tiền.");
 
     const draftId = crypto.randomUUID();
     const draft: DepositPreviewDraft = {
@@ -129,7 +128,6 @@ export function CreateOrderModal({ onClose, onCreated }: { onClose: () => void; 
     event.preventDefault();
     setError(null);
     if (items.length === 0) return setError("Vui lòng chọn ít nhất một sản phẩm.");
-    if (deposit > total) return setError("Số tiền đặt cọc không được lớn hơn tổng tiền.");
 
     setSaving(true);
     try {
@@ -259,7 +257,7 @@ export function CreateOrderModal({ onClose, onCreated }: { onClose: () => void; 
             </div>
             <div>
               <FieldLabel htmlFor="co-deposit">Số tiền đặt cọc</FieldLabel>
-              <input id="co-deposit" type="number" min={0} max={total} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} className={textFieldClass} />
+              <input id="co-deposit" type="number" min={0} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} className={textFieldClass} />
             </div>
             <div>
               <FieldLabel>Số tiền còn lại</FieldLabel>

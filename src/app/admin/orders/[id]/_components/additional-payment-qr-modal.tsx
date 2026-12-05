@@ -27,7 +27,6 @@ export function AdditionalPaymentQrModal({ order, onClose, onUpdated }: { order:
   function validateAmounts() {
     if (newTotal <= 0) return "Giá trị đơn mới phải lớn hơn 0.";
     if (additionalPayment <= 0) return "Số tiền thanh toán thêm phải lớn hơn 0.";
-    if (paidAfterPayment > newTotal) return "Tổng tiền đã cọc không được lớn hơn giá trị đơn mới.";
     return "";
   }
 

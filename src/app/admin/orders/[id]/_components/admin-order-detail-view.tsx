@@ -19,6 +19,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<ApiOrder | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [notificationCopied, setNotificationCopied] = useState(false);
   const [shippingCopied, setShippingCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showAdditionalPaymentQr, setShowAdditionalPaymentQr] = useState(false);
@@ -102,6 +103,45 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
               {copied ? "Đã sao chép nội dung" : "Copy link đơn hàng"}
             </button>
           )}
+            <button
+              type="button"
+              onClick={async () => {
+                const productLines = order.items.map((item) => {
+                  return `- ${item.quantity} x ${item.variantName || item.name}`;
+                });
+                const trackingLine = trackingCodes.length > 0
+                  ? `Mã vận đơn: ${trackingCodes.join(", ")}`
+                  : "Mã vận đơn: Chưa cập nhật";
+                const remainingAmount = Math.max(0, order.remainingAmount ?? order.total);
+                const paymentLines = remainingAmount === 0
+                  ? [
+                      `Tổng tiền: ${formatVnd(order.total)}`,
+                      `Số tiền cọc: ${formatVnd(order.depositAmount ?? 0)}`,
+                      "Bankfull freeship",
+                    ]
+                  : [
+                      `Tổng tiền: ${formatVnd(order.total)}`,
+                      `Số tiền cọc: ${formatVnd(order.depositAmount ?? 0)}`,
+                      `Số tiền COD: ${formatVnd(remainingAmount)}`,
+                    ];
+                const message = [
+                  "Mình gửi mã vận đơn bác nhé",
+                  trackingLine,
+                  "",
+                  "Sản phẩm:",
+                  ...productLines,
+                  "",
+                  ...paymentLines,
+                ].join("\n");
+                await navigator.clipboard.writeText(message);
+                setNotificationCopied(true);
+                window.setTimeout(() => setNotificationCopied(false), 2000);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary transition hover:bg-primary/5"
+            >
+              <Icon name={notificationCopied ? "check" : "notifications"} className="!text-[17px]" />
+              {notificationCopied ? "Đã sao chép thông báo" : "Thông báo"}
+            </button>
             <button type="button" onClick={() => setShowAdditionalPaymentQr(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary transition hover:bg-primary/5">
               <Icon name="qr_code_2" className="!text-[17px]" />
               Tạo QR thanh toán thêm

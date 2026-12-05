@@ -128,7 +128,6 @@ export function OrderFulfillmentManager({ order, onUpdated }: { order: ApiOrder;
 
   async function handleSplit(event: React.FormEvent) {
     event.preventDefault();
-    if (newDeposit > newTotal || originalDeposit > originalTotal) return setError("Tiền cọc không được lớn hơn tổng tiền của từng đơn.");
     setSplitting(true);
     setError(null);
     try {
